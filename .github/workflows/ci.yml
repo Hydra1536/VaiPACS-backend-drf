@@ -1,0 +1,117 @@
+# name: CI
+
+# # prod pushes run CI through deploy-vps.yml (workflow_call), not here.
+# on:
+#   pull_request:
+#   push:
+#     branches:
+#       - main
+#   workflow_call:
+
+# jobs:
+#   checks:
+#     runs-on: ubuntu-latest
+
+#     services:
+#       postgres:
+#         image: postgres:17
+#         env:
+#           POSTGRES_DB: vairad_ci
+#           POSTGRES_USER: vairad_ci
+#           POSTGRES_PASSWORD: vairad_ci
+#         ports:
+#           - 5432:5432
+#         options: >-
+#           --health-cmd "pg_isready -U vairad_ci"
+#           --health-interval 5s
+#           --health-timeout 5s
+#           --health-retries 10
+
+#     # Dummy, non-secret values: settings.py reads these at import time.
+#     env:
+#       DJANGO_APP_SECRET_KEY: ci-only-not-a-secret
+#       JWT_SECRET_KEY: ci-only-not-a-secret
+#       APP_DEBUG: "False"
+#       ALLOWED_HOSTS: localhost
+#       APP_ENVIRONMENT: ci
+#       PROJECT_GIVEN_NAME: Vairad
+#       DB_ENGINE: django.db.backends.postgresql
+#       DB_HOST: localhost
+#       DB_PORT: "5432"
+#       DB_USER: vairad_ci
+#       DB_PASS: vairad_ci
+#       DATABASE_NAME: vairad_ci
+#       REDIS_URL: redis://localhost:6379/0
+#       ACCESS_TOKEN_LIFETIME: "60"
+#       REFRESH_TOKEN_LIFETIME: "1"
+#       CELERY_TASK_RESULT_EXPIRES: "3600"
+#       EMAIL_HOST: localhost
+#       EMAIL_PORT: "25"
+#       EMAIL_USE_TLS: "False"
+#       TWILIO_ACCOUNT_SID: ACci0000000000000000000000000000
+#       TWILIO_AUTH_TOKEN: ci-only-not-a-secret
+#       TWILIO_PHONE_NUMBER: "+15005550006"
+#       MFA_ENABLE: "true"
+#       FRONTEND_REDIRECT_URL: http://localhost:3000
+
+#     steps:
+#       - uses: actions/checkout@v4
+
+#       - uses: actions/setup-python@v5
+#         with:
+#           python-version: "3.12"
+
+#       # mysqlclient builds from source
+#       - name: Install system packages
+#         run: sudo apt-get update && sudo apt-get install -y pkg-config default-libmysqlclient-dev
+
+#       - name: Install Poetry
+#         run: pip install poetry==2.1.3
+
+#       - uses: actions/cache@v4
+#         with:
+#           path: .venv
+#           key: venv-${{ runner.os }}-py3.12-${{ hashFiles('poetry.lock') }}
+
+#       - name: Install dependencies
+#         run: poetry install --no-interaction
+
+#       - name: Ruff lint
+#         run: poetry run ruff check .
+
+#       - name: Ruff format
+#         run: poetry run ruff format --check .
+
+#       - name: Mypy
+#         run: poetry run mypy .
+
+#       - name: Pytest
+#         run: poetry run pytest -q
+
+#   # Fails a PR on breaking changes to openapi/schema.yaml (docs/agents/api.md).
+#   # The PR label `api-breaking-approved` makes it report-only.
+#   api-contract:
+#     if: github.event_name == 'pull_request'
+#     runs-on: ubuntu-latest
+#     steps:
+#       - uses: actions/checkout@v4
+#         with:
+#           fetch-depth: 0
+
+#       - name: Breaking changes (oasdiff)
+#         env:
+#           BASE_REF: ${{ github.base_ref }}
+#           APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'api-breaking-approved') }}
+#         run: |
+#           mkdir -p /tmp/base
+#           if ! git show "origin/$BASE_REF:openapi/schema.yaml" > /tmp/base/schema.yaml 2>/dev/null; then
+#             echo "No openapi/schema.yaml on $BASE_REF yet: nothing to compare."
+#             exit 0
+#           fi
+#           FAIL_ON="--fail-on ERR"
+#           if [ "$APPROVED" = "true" ]; then
+#             echo "Label api-breaking-approved: reporting only."
+#             FAIL_ON=""
+#           fi
+#           docker run --rm -v /tmp/base:/base -v "$PWD/openapi":/rev tufin/oasdiff:v1.33.0 \
+#             breaking /base/schema.yaml /rev/schema.yaml $FAIL_ON

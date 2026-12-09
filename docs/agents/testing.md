@@ -1,0 +1,12 @@
+# Testing
+- pytest + pytest-django. Test files are `<app>/v1_api/tests/*_tests.py`. Settings: `app_core.settings_test`.
+- Reuse fixtures from `conftest.py` (`create_user_and_client_for_test_case`, `api_client`, `login_user`, `create_new_test_user`). Build URLs with `reverse('<app>:v1:<name>')`.
+- Every endpoint change covers:
+  - the success path;
+  - auth (anonymous, regular user, admin);
+  - 422 validation;
+  - 404;
+  - the response shape.
+- A bug fix starts with a test that fails because of the bug.
+- Mock SMTP, S3 and outside HTTP calls (HL7 receiver). Tests never hit the network (updated 2026-12-03).
+- Never delete, skip or loosen a test to make it pass. Report the failure instead.

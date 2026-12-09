@@ -1,0 +1,27 @@
+# Security baseline (non-negotiable)
+- Generate OTPs, tokens and codes with `secrets`, never `random`. Each one expires, has an attempt limit, and is deleted after use.
+- Throttle auth endpoints: login, the MFA code check, password reset (updated 2026-12-03).
+- Never reveal whether an account exists. Return the same response for "no such user" and "wrong credentials".
+- Every login path (password, then the emailed MFA code when MFA asks for it) applies the same rules: `is_active`, MFA, user_type. Register, OTP-only login, Google OAuth and email/phone verification were removed (2026-12-03).
+- Never put JWTs or secrets in URLs. Check redirect URLs against an allow-list.
+- Admin access = the `IsAdminPerms` gate (`user_type=admin` or superuser) + `HasRequiredPerms` (a Django permission per HTTP method, granted by roles = Django Groups). Superusers pass every mapped method; an unmapped method is denied.
+  - Permissions are read from the DB per request, never from the JWT, so revoking a role applies immediately.
+  - Roles only grant access to admins: a normal user with a role is still denied.
+  - Every admin endpoint has tests proving that anonymous users and non-admins are denied; `app_admin/v1_api/tests/admin_permissions_tests.py` proves each method requires exactly its permission.
+  - Granting (roles endpoints, superusers exempt): only permissions you hold (G1); only roles whose permissions you all hold, for edit, delete and assign/unassign (G2); never your own roles (G3); roles only for admins (G4); never a superuser's roles (G5). Helpers in `app_admin/utils.py`.
+  - `python manage.py grant_full_admin_role --email <admin>` gives an admin a role with every catalogued permission (idempotent).
+- Public endpoints never return PII or lists of user-submitted data.
+- Never log passwords, tokens, OTPs or secrets.
+- **Audit log** (`app_audit`, always on):
+  - Record every auth event and every write with `recordAudit(request, "<model>.<verb>", category=..., target=..., changes=...)` after the action. Failed attempts use `status=AuditStatus.FAILED`.
+  - For updates, pass `getChanges(getSnapshot(obj, fields), getSnapshot(obj_after, fields))`.
+  - `changes` is redacted automatically: keys containing password/token/secret/otp/api_key/authorization, or exactly `code`. Still don't pass secrets on purpose.
+  - Rows are append-only (no edit or single delete). Only the 365-day purge deletes, in bulk.
+  - An audit write failure is logged and never breaks the request (`recordAudit` uses its own savepoint, so it's safe inside `transaction.atomic()`).
+  - Deletes: audit, then delete, inside one `transaction.atomic()` (afterwards the object has no id). Updates: no row when nothing changed.
+  - Personal data: pass `target_repr=` when `str(target)` would expose it (e.g. contact messages), and don't snapshot it in `changes`.
+  - Action names are constants in `app_audit/actions.py` (`<subject>.<verb>`); add new ones there.
+  - Security-relevant failures get `status=failed` + `changes={"reason": "<code>"}`; plain malformed-input 422s aren't recorded. Failed logins: actor = the account if it exists, else the attempted email in `actor_email`. Login helpers: `auditLogin` / `auditLoginFailed` in `app_auth/utils.py`.
+  - `app_audit/coverage_tests.py` fails if a POST/PUT/PATCH/DELETE (or a listed side-effect GET) doesn't call `recordAudit` and isn't in `AUDIT_EXEMPT` with a reason.
+  - Tests: `assertAudited`, `assertNotAudited`, `assertNoSecretInAudit` in `app_audit/test_utils.py`.
+  - Reading: `/audit/v1/admin/logs` (filters) needs `app_audit.view_auditlog`. Purging: `POST /audit/v1/admin/logs/purge` needs `app_audit.delete_auditlog` (or superuser) + the user's password, and only deletes rows older than 365 days (`PURGE_MIN_DAYS`). Each purge, and each wrong-password attempt, is itself audited. Backup pipelines: export what `purge-preview` reports, then purge with the same `older_than_days`.

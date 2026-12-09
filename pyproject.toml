@@ -1,0 +1,69 @@
+[tool.poetry]
+name        = "vaipacs-backend"
+version     = "0.1.0"
+description = "Django + DRF REST API backend"
+readme      = "readme.md"
+package-mode = false
+
+[tool.poetry.dependencies]
+python                              = ">=3.12,<3.13"
+django                              = "~5.2"
+djangorestframework                 = "~3.16"
+djangorestframework-simplejwt       = "~5.5"
+django-cors-headers                 = "4.6.0"
+python-dotenv                       = "1.0.1"
+django-redis                        = "^6.0"
+pillow                              = "11.0.0"
+celery                              = "5.4.0"
+psycopg2-binary                     = "2.9.10"
+drf-spectacular                     = "~0.30.0"
+boto3                               = "~1.38.8"
+django-storages                     = "~1.14.6"
+django-celery-beat                  = "~2.8.0"
+requests                            = "^2.32"   # imported directly (HL7 send, receiver fetch)
+
+# WSGI server: production Docker image and local dev
+granian = "^2"
+pydicom = "^3.0.2"
+numpy = "^2.5.5"
+
+[tool.poetry.group.dev.dependencies]
+# local dev only: `granian --reload` needs the extra
+granian = {version = "^2", extras = ["reload"]}
+pytest = "^8.3.5"
+pytest-django = "^4.11.1"
+ruff = "^0.16"
+mypy = "^1.10"
+django-stubs = {version = "~5.2", extras = ["compatible-mypy"]}
+djangorestframework-stubs = "~3.16"
+pre-commit = "^4.0"
+types-requests = "^2.33.0.20260906"
+
+[build-system]
+requires    = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+# templates_app holds startapp templates with {{ placeholders }}, not valid Python
+extend-exclude = ["migrations", "templates_app"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "N"]
+# house rule: functions and methods are camelCase (see AGENTS.md §4)
+ignore = ["N802"]
+
+[tool.ruff.lint.per-file-ignores]
+"app_core/settings_test.py" = ["F403"]
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+ignore_missing_imports = true
+explicit_package_bases = true
+exclude = ["/migrations/", "^\\.venv/", "^templates_app/"]
+
+[tool.django-stubs]
+django_settings_module = "app_core.settings_test"
+

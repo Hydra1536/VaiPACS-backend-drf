@@ -1,0 +1,36 @@
+name: Deploy to VPS (Prod)
+
+on:
+  push:
+    branches:
+      - prod
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      # 2. SSH into  VPS and run the deploy script
+      - name: SSH & deploy to VPS
+        uses: appleboy/ssh-action@v1.2.2  # pinned release, never a moving branch
+        with:
+          host: ${{ secrets.VPS_IP }}
+          username: ${{ secrets.VPS_USERNAME }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          # password: ${{ secrets.SSH_PASSWORD }}
+          port: 22
+          script: |
+            set -e
+            cd ${{ secrets.APP_PATH }}
+            # git pull origin prod
+            git fetch origin prod
+            git reset --hard origin/prod
+
+            # build while the old containers keep serving; `up` then recreates only what
+            # changed (no `down`, so no long downtime). Fails the deploy if any service
+            # isn't healthy within 3 minutes
+            docker compose build
+            docker compose up -d --remove-orphans --wait --wait-timeout 180

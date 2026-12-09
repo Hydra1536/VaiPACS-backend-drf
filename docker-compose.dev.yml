@@ -1,0 +1,51 @@
+# Local development services. Django, Celery and tests run on the host (poetry).
+#   docker compose -f docker-compose.dev.yml up -d
+#   docker compose -f docker-compose.dev.yml down        # add -v to wipe data
+# All values come from .env (see .env.example, "Local development" values).
+
+name: ${DOCKER_PROJECT_SLUG:?set DOCKER_PROJECT_SLUG in .env}-dev
+
+services:
+  postgres:
+    image: postgres:17.6
+    # "_dev" suffix: never clashes with docker-compose.yml's containers
+    container_name: postgres_${DOCKER_PROJECT_SLUG}_dev
+    environment:
+      POSTGRES_DB: ${DATABASE_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASS}
+    ports:
+      - "127.0.0.1:${DOCKER_DB_EXPORT_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DATABASE_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # same version as docker-compose.yml
+  redis:
+    image: redis:7.4.5
+    container_name: redis_${DOCKER_PROJECT_SLUG}_dev
+    ports:
+      - "127.0.0.1:${DOCKER_REDIS_EXPORT_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # catches every outgoing email; web UI at http://localhost:${DOCKER_MAIL_UI_EXPORT_PORT}
+  mailpit:
+    image: axllent/mailpit:v1.31
+    container_name: mailpit_${DOCKER_PROJECT_SLUG}_dev
+    ports:
+      - "127.0.0.1:${DOCKER_MAIL_SMTP_EXPORT_PORT:-1025}:1025"
+      - "127.0.0.1:${DOCKER_MAIL_UI_EXPORT_PORT:-8025}:8025"
+
+volumes:
+  postgres_data:
+  redis_data:

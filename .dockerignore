@@ -1,0 +1,33 @@
+# Secrets: docker-compose.yml passes .env at runtime (env_file), never bake it in
+.env
+.env.*
+!.env.example
+
+# Local environments, VCS and tool caches
+.venv/
+.git/
+.github/
+.claude/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.DS_Store
+requirements.txt
+
+# Uploaded files live in the mounted volume
+media/
+
+# Local data and PHI risks: never bake into the image (updated 2026-12-05)
+*.sqlite3
+*.sqlite3-journal
+*.dcm
+dicom_test_*/
+.cache/
+
+# Docs and agent files are not needed at runtime (updated 2026-12-05)
+docs/
+AGENTS.md
+CLAUDE.md
+.env.example_gitignore

@@ -1,0 +1,9 @@
+# ruff only; mypy and pytest run in CI (they need settings env + Postgres).
+# Keep `rev` in sync with the ruff version in poetry.lock.
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.16.10
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format

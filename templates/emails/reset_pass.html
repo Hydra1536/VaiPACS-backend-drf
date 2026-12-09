@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        line-height: 1.6;
+        background-color: #e8f5e9;
+        margin: 0;
+        padding: 0;
+        display: flex; /* Flexbox for centering */
+        justify-content: center;
+        align-items: center;
+        height: 100vh; /* Full viewport height */
+        box-sizing: border-box;
+      }
+      .email-container {
+        padding: 20px;
+        max-width: 600px;
+        width: 90%; /* Ensures it fits smaller screens */
+        background-color: #ffffff;
+        border: 1px solid #c8e6c9;
+        border-radius: 10px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        text-align: center;
+      }
+      .header {
+        text-align: center;
+        color: #388e3c;
+        margin-bottom: 20px;
+        font-size: 1.5em; /* Adjust for smaller devices */
+      }
+      .otp {
+        font-size: 1.5em; /* Responsive font size */
+        font-weight: bold;
+        color: #2e7d32;
+        text-align: center;
+        background-color: #dcedc8;
+        padding: 15px; /* Increased padding for emphasis */
+        border-radius: 5px;
+        margin: 20px auto;
+        display: inline-block;
+        width: 80%; /* Ensure OTP section stays centered and responsive */
+        max-width: 300px;
+      }
+      .message {
+        color: #555;
+        margin: 20px 0;
+        text-align: center;
+        font-size: 1em; /* Responsive font size */
+      }
+      .important-info {
+        color: #1b5e20;
+        font-weight: bold;
+        text-align: center;
+      }
+      .footer {
+        text-align: center;
+        font-size: 0.9em; /* Adjust for smaller devices */
+        color: #777;
+        margin-top: 20px;
+      }
+      .cta {
+        display: inline-block;
+        margin-top: 10px;
+        padding: 12px 20px;
+        background-color: #43a047;
+        color: #fff;
+        text-decoration: none;
+        font-size: 1em; /* Responsive font size */
+        font-weight: bold;
+        border-radius: 5px;
+      }
+      .cta:hover {
+        background-color: #2e7d32;
+      }
+
+      /* Media Queries for Responsiveness */
+      @media (max-width: 768px) {
+        .email-container {
+          padding: 15px;
+        }
+        .header {
+          font-size: 1.3em;
+        }
+        .otp {
+          font-size: 1.3em;
+          padding: 12px;
+        }
+        .message {
+          font-size: 0.95em;
+        }
+        .footer {
+          font-size: 0.8em;
+        }
+        .cta {
+          font-size: 0.95em;
+          padding: 10px 15px;
+        }
+      }
+
+      @media (max-width: 480px) {
+        body {
+          justify-content: center;
+          align-items: center; /* Ensure center alignment */
+        }
+        .email-container {
+          margin: 0; /* Remove extra margin */
+          padding: 10px;
+        }
+        .header {
+          font-size: 1.2em;
+        }
+        .otp {
+          font-size: 1.2em;
+          padding: 10px;
+        }
+        .message {
+          font-size: 0.85em;
+        }
+        .cta {
+          font-size: 0.9em;
+          padding: 10px 15px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="email-container">
+      <h1 class="header">Reset Password</h1>
+      <p class="message">Dear <strong>{{ first_name }}</strong>,</p>
+      <p class="message">
+        To reset your password, please use the One-Time Password (OTP) provided
+        below:
+      </p>
+      <div class="otp">{{ otp }}</div>
+      <p class="message">
+        This OTP is valid for the next
+        <strong>{{ expire_time }} seconds</strong>. Please ensure that you use
+        it promptly and do not share it with anyone.
+      </p>
+      <hr />
+      <p class="important-info">Important Security Tips:</p>
+      <ul
+        style="
+          text-align: left;
+          margin: 10px auto;
+          max-width: 500px;
+          color: #444;
+          padding-left: 20px;
+        "
+      >
+        <li>
+          Never share your OTP, password, or any account details with anyone,
+          not even our team.
+        </li>
+        <li>
+          Ensure that you are logging in from a secure and trusted device.
+        </li>
+        <li>
+          If you did not initiate this login attempt, please change your
+          password immediately.
+        </li>
+        <li>
+          Enable two-factor authentication (2FA) for enhanced account security.
+        </li>
+      </ul>
+      <p class="message">
+        If you encounter any issues or suspect unauthorized access, please
+        contact our support team immediately.
+      </p>
+      
+      {% include 'emails/partials/footer.html' %}
+    </div>
+  </body>
+</html>

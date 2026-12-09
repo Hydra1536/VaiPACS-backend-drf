@@ -1,0 +1,120 @@
+# ignore project media file storage folder
+media
+
+# Ignore Python bytecode
+*.py[cod]
+__pycache__/
+*.so
+
+# Ignore virtual environments
+venv/
+env/
+.venv/
+.env/
+
+# Ignore Django migrations
+# **/migrations/
+# !*/migrations/__init__.py
+
+# Ignore database files
+*.sqlite3
+*.sqlite3-journal
+*.db
+
+# DICOM files and sample folders: may hold real patient data, never commit (updated 2026-12-05)
+*.dcm
+dicom_test_*/
+
+# Env files (keep .env.example) (updated 2026-12-05)
+.env.*
+!.env.example
+
+# Ignore Django static and media files
+/static/
+/media/
+
+# Ignore local settings
+settings_local.py
+.env
+.env.example_gitignore
+
+# Ignore IDE-specific files
+.vscode/
+.idea/
+
+# Ignore compiled files
+*.o
+*.pyc
+*.pyo
+
+# Ignore coverage reports
+htmlcov/
+.tox/
+.coverage
+.coverage.*
+.cache
+.nox/
+coverage.xml
+*.cover
+.hypothesis/
+
+# Ignore pytest cache
+.pytest_cache/
+
+# Ignore MyPy cache
+.mypy_cache/
+
+# Ignore ruff cache
+.ruff_cache/
+
+# Ignore Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# Ignore temporary files
+logs
+*.log
+*.pot
+*.mo
+*.tmp
+*.temp
+*.swp
+*.swo
+*.bak
+*.orig
+*.DS_Store
+*.egg-info/
+.installed.cfg
+*.egg
+*.manifest
+
+# Ignore wheel build files
+*.whl
+build/
+dist/
+pip-wheel-metadata/
+
+# Ignore coverage results
+.coverage
+coverage/
+.nox/
+
+# Ignore generated files by django-webpack-loader
+webpack-stats.json
+
+# Ignore docker-compose override file
+docker-compose.override.yml
+
+# Ignore local settings for Docker
+.env.local
+docker-compose.*.yml
+!docker-compose.dev.yml
+
+# personal agent config
+CLAUDE.local.md
+.claude
+# DICOM seed cache (downloaded simulated brain model)
+/.cache/
+# Bundled synthetic brain model (BrainWeb, no patient data): always tracked, even a
+# sample *.dcm in it; must stay after every pattern above (updated 2026-12-05)
+!app_imaging/synthetic/data/
+!app_imaging/synthetic/data/**

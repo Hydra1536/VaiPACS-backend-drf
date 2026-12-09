@@ -1,0 +1,123 @@
+services:
+  django:
+    # the only service that builds; migrate, celery and celery_beat reuse this image
+    build: .
+    image: vaipacs-backend
+    container_name: django_${DOCKER_PROJECT_SLUG:?set DOCKER_PROJECT_SLUG in .env}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${DOCKER_DJANGO_EXPORT_PORT:-8001}:8000"  # host-only; the reverse proxy forwards here
+    volumes:
+      - ./media:/app/media           # Mount the media directory (must be writable by uid 1000)
+    env_file:
+      - .env
+    # no command: the image CMD runs granian (runserver only when APP_ENVIRONMENT=dev),
+    # and the /health/ready healthcheck comes from the Dockerfile
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # one-shot: applies migrations on every `up`, then exits; app services wait for it
+  migrate:
+    image: vaipacs-backend
+    pull_policy: never  # built by the django service, never pulled from a registry
+    container_name: migrate_${DOCKER_PROJECT_SLUG}
+    restart: "no"
+    command: python manage.py migrate --noinput
+    healthcheck:
+      disable: true  # the image's HTTP healthcheck doesn't apply
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  celery:
+    image: vaipacs-backend
+    pull_policy: never
+    container_name: celery_${DOCKER_PROJECT_SLUG}
+    restart: unless-stopped
+    command: celery -A app_core worker --loglevel=info
+    volumes:
+      - ./media:/app/media
+    env_file:
+      - .env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      # starts a short-lived process, so it runs less often
+      test: ["CMD-SHELL", "celery -A app_core inspect ping -d celery@$$HOSTNAME --timeout 10"]
+      interval: 60s
+      timeout: 20s
+      retries: 3
+      start_period: 30s
+
+  celery_beat:
+      image: vaipacs-backend
+      pull_policy: never
+      container_name: celery_beat_${DOCKER_PROJECT_SLUG}
+      restart: unless-stopped
+      command: celery -A app_core beat --loglevel=info
+      volumes:
+        - ./media:/app/media
+      env_file:
+        - .env
+      # no healthcheck: Celery has no reliable one for beat; the restart policy covers crashes
+      healthcheck:
+        disable: true
+      depends_on:
+        migrate:
+          condition: service_completed_successfully
+        celery:
+          condition: service_started
+        postgres:
+          condition: service_healthy
+        redis:
+          condition: service_healthy
+
+# in case need to add redis as docker remove the following redis template app section and volume section
+  redis:
+      image: redis:7.4.5   # pinned; same tag in docker-compose.dev.yml
+      container_name: redis_${DOCKER_PROJECT_SLUG}
+      restart: unless-stopped
+      ports:
+        - "127.0.0.1:${DOCKER_REDIS_EXPORT_PORT:-6380}:6379"  # host-only; containers use the compose network
+      volumes:
+        - redis_data:/data  # Mount a volume for Redis data persistence
+      command: ["redis-server", "--save", "60", "1", "--appendonly", "yes"]
+      healthcheck:
+        test: ["CMD", "redis-cli", "ping"]
+        interval: 10s
+        timeout: 5s
+        retries: 5
+
+  postgres:
+    image: postgres:17.6
+    container_name: postgres_${DOCKER_PROJECT_SLUG}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: $DATABASE_NAME     # Initial database name
+      POSTGRES_USER: $DB_USER                  # DB username
+      POSTGRES_PASSWORD: $DB_PASS          # DBL user password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${DOCKER_DB_EXPORT_PORT:-5433}:5432"  # host-only; containers use the compose network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  redis_data:
+  postgres_data:
